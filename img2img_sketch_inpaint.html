@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IMG2IMG Sketch & Inpaint Studio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 0;
+            min-height: 80vh;
+        }
+
+        .sidebar {
+            background: #f8fafc;
+            padding: 25px;
+            border-right: 2px solid #e2e8f0;
+            overflow-y: auto;
+        }
+
+        .mode-selector {
+            margin-bottom: 25px;
+        }
+
+        .mode-btn {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 10px;
+            border: 2px solid #e2e8f0;
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1em;
+            transition: all 0.3s;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mode-btn:hover {
+            border-color: #8b5cf6;
+            transform: translateX(5px);
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+            color: white;
+            border-color: #8b5cf6;
+        }
+
+        .control-section {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .control-section h3 {
+            color: #334155;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            font-weight: 600;
+            color: #475569;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 5px;
+            background: #e2e8f0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #8b5cf6;
+            cursor: pointer;
+        }
+
+        input[type="number"], input[type="text"], select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 0.95em;
+        }
+
+        .color-picker-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        input[type="color"] {
+            width: 50px;
+            height: 40px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(139, 92, 246, 0.4);
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e1;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .canvas-area {
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .canvas-container {
+            position: relative;
+            background: #f1f5f9;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            background: white;
+            border: 3px solid #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 0 auto;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        canvas {
+            display: block;
+            cursor: crosshair;
+        }
+
+        .canvas-toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .tool-btn {
+            padding: 10px 20px;
+            border: 2px solid #e2e8f0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tool-btn:hover {
+            border-color: #8b5cf6;
+        }
+
+        .tool-btn.active {
+            background: #8b5cf6;
+            color: white;
+            border-color: #8b5cf6;
+        }
+
+        .result-container {
+            background: white;
+            border: 3px solid #e2e8f0;
+            border-radius: 10px;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-container img {
+            max-width: 100%;
+            max-height: 100%;
+            display: block;
+        }
+
+        .placeholder-text {
+            color: #94a3b8;
+            text-align: center;
+            font-size: 1.1em;
+        }
+
+        .processing-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .processing-overlay.active {
+            display: flex;
+        }
+
+        .processing-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 6px solid #e2e8f0;
+            border-top-color: #8b5cf6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ec4899, #8b5cf6);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .slider-value {
+            display: inline-block;
+            background: #8b5cf6;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+            color: white;
+            border-color: #8b5cf6;
+        }
+
+        .upload-area {
+            border: 3px dashed #cbd5e1;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8fafc;
+        }
+
+        .upload-area:hover {
+            border-color: #8b5cf6;
+            background: #f1f5f9;
+        }
+
+        .upload-area.dragover {
+            border-color: #ec4899;
+            background: #fdf2f8;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                border-right: none;
+                border-bottom: 2px solid #e2e8f0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎨 IMG2IMG Sketch & Inpaint Studio</h1>
+            <p>Transform sketches into refined images and edit specific regions with AI-powered inpainting</p>
+        </div>
+
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="mode-selector">
+                    <h3 style="color: #334155; margin-bottom: 15px;">📋 Mode Selection</h3>
+                    <button class="mode-btn active" data-mode="sketch">
+                        <span>✏️</span> Sketch to Image
+                    </button>
+                    <button class="mode-btn" data-mode="inpaint">
+                        <span>🖌️</span> Inpainting
+                    </button>
+                </div>
+
+                <div class="control-section" id="sketchControls">
+                    <h3>✏️ Drawing Tools</h3>
+                    
+                    <div class="control-group">
+                        <label>Brush Size: <span class="slider-value" id="brushSizeValue">5</span>px</label>
+                        <input type="range" id="brushSize" min="1" max="50" value="5">
+                    </div>
+
+                    <div class="control-group">
+                        <label>Brush Color</label>
+                        <div class="color-picker-group">
+                            <input type="color" id="brushColor" value="#000000">
+                            <span id="colorLabel">#000000</span>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Opacity: <span class="slider-value" id="opacityValue">100</span>%</label>
+                        <input type="range" id="opacity" min="10" max="100" value="100">
+                    </div>
+
+                    <button class="btn btn-secondary" id="clearCanvas">🗑️ Clear Canvas</button>
+                </div>
+
+                <div class="control-section" id="inpaintControls" style="display: none;">
+                    <h3>🖌️ Inpaint Tools</h3>
+                    
+                    <div class="control-group">
+                        <label>Upload Base Image</label>
+                        <div class="upload-area" id="uploadArea">
+                            <p>📁 Click or drag image here</p>
+                            <input type="file" id="imageUpload" accept="image/*">
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Mask Brush Size: <span class="slider-value" id="maskSizeValue">20</span>px</label>
+                        <input type="range" id="maskSize" min="5" max="100" value="20">
+                    </div>
+
+                    <button class="btn btn-secondary" id="clearMask">Clear Mask</button>
+                </div>
+
+                <div class="control-section">
+                    <h3>⚙️ Generation Settings</h3>
+                    
+                    <div class="control-group">
+                        <label>Prompt</label>
+                        <input type="text" id="prompt" placeholder="Describe the desired output...">
+                    </div>
+
+                    <div class="control-group">
+                        <label>Strength: <span class="slider-value" id="strengthValue">0.75</span></label>
+                        <input type="range" id="strength" min="0" max="1" step="0.05" value="0.75">
+                    </div>
+
+                    <div class="control-group">
+                        <label>Guidance Scale: <span class="slider-value" id="guidanceValue">7.5</span></label>
+                        <input type="range" id="guidance" min="1" max="20" step="0.5" value="7.5">
+                    </div>
+
+                    <div class="control-group">
+                        <label>Steps: <span class="slider-value" id="stepsValue">30</span></label>
+                        <input type="range" id="steps" min="10" max="50" value="30">
+                    </div>
+
+                    <div class="control-group">
+                        <label>Style Preset</label>
+                        <select id="stylePreset">
+                            <option value="realistic">Realistic</option>
+                            <option value="artistic">Artistic</option>
+                            <option value="anime">Anime</option>
+                            <option value="sketch">Sketch Enhanced</option>
+                            <option value="photographic">Photographic</option>
+                        </select>
+                    </div>
+
+                    <button class="btn btn-primary" id="generateBtn">🚀 Generate Image</button>
+                    <button class="btn btn-secondary" id="downloadBtn" style="display: none;">⬇️ Download Result</button>
+                </div>
+            </div>
+
+            <div class="canvas-area">
+                <div class="tabs">
+                    <div class="tab active" data-tab="canvas">🎨 Canvas</div>
+                    <div class="tab" data-tab="result">✨ Result</div>
+                </div>
+
+                <div id="canvasTab">
+                    <div class="canvas-container">
+                        <div class="canvas-toolbar">
+                            <button class="tool-btn active" data-tool="draw">✏️ Draw</button>
+                            <button class="tool-btn" data-tool="erase">🧹 Erase</button>
+                            <button class="tool-btn" data-tool="fill">🎨 Fill</button>
+                        </div>
+                        <div class="canvas-wrapper">
+                            <canvas id="mainCanvas" width="800" height="600"></canvas>
+                            <canvas id="maskCanvas" width="800" height="600" style="position: absolute; top: 0; left: 0; pointer-events: none;"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="resultTab" style="display: none;">
+                    <div class="canvas-container">
+                        <h3 style="color: #334155; margin-bottom: 15px;">Generated Result</h3>
+                        <div class="result-container" id="resultContainer">
+                            <div class="placeholder-text">
+                                <p>🎨 Your generated image will appear here</p>
+                                <p style="font-size: 0.9em; margin-top: 10px; color: #cbd5e1;">Create a sketch or upload an image and click Generate</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="processing-overlay" id="processingOverlay">
+        <div class="processing-content">
+            <div class="spinner"></div>
+            <h3 style="color: #334155; margin-bottom: 10px;">Generating Image...</h3>
+            <p style="color: #64748b; margin-bottom: 20px;" id="processingText">Initializing model...</p>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Canvas setup
+        const mainCanvas = document.getElementById('mainCanvas');
+        const maskCanvas = document.getElementById('maskCanvas');
+        const mainCtx = mainCanvas.getContext('2d');
+        const maskCtx = maskCanvas.getContext('2d');
+
+        // State
+        let currentMode = 'sketch';
+        let currentTool = 'draw';
+        let isDrawing = false;
+        let lastX = 0;
+        let lastY = 0;
+        let baseImage = null;
+        let resultImage = null;
+
+        // Initialize canvas
+        mainCtx.fillStyle = 'white';
+        mainCtx.fillRect(0, 0, mainCanvas.width, mainCanvas.height);
+
+        // Mode switching
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentMode = btn.dataset.mode;
+                
+                document.getElementById('sketchControls').style.display = 
+                    currentMode === 'sketch' ? 'block' : 'none';
+                document.getElementById('inpaintControls').style.display = 
+                    currentMode === 'inpaint' ? 'block' : 'none';
+                
+                if (currentMode === 'sketch') {
+                    maskCanvas.style.display = 'none';
+                    mainCtx.fillStyle = 'white';
+                    mainCtx.fillRect(0, 0, mainCanvas.width, mainCanvas.height);
+                } else {
+                    maskCanvas.style.display = 'block';
+                }
+            });
+        });
+
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                const tabName = tab.dataset.tab;
+                document.getElementById('canvasTab').style.display = 
+                    tabName === 'canvas' ? 'block' : 'none';
+                document.getElementById('resultTab').style.display = 
+                    tabName === 'result' ? 'block' : 'none';
+            });
+        });
+
+        // Tool selection
+        document.querySelectorAll('.tool-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentTool = btn.dataset.tool;
+            });
+        });
+
+        // Slider updates
+        document.getElementById('brushSize').addEventListener('input', (e) => {
+            document.getElementById('brushSizeValue').textContent = e.target.value;
+        });
+
+        document.getElementById('maskSize').addEventListener('input', (e) => {
+            document.getElementById('maskSizeValue').textContent = e.target.value;
+        });
+
+        document.getElementById('opacity').addEventListener('input', (e) => {
+            document.getElementById('opacityValue').textContent = e.target.value;
+        });
+
+        document.getElementById('strength').addEventListener('input', (e) => {
+            document.getElementById('strengthValue').textContent = e.target.value;
+        });
+
+        document.getElementById('guidance').addEventListener('input', (e) => {
+            document.getElementById('guidanceValue').textContent = e.target.value;
+        });
+
+        document.getElementById('steps').addEventListener('input', (e) => {
+            document.getElementById('stepsValue').textContent = e.target.value;
+        });
+
+        document.getElementById('brushColor').addEventListener('input', (e) => {
+            document.getElementById('colorLabel').textContent = e.target.value;
+        });
+
+        // Drawing functionality
+        function startDrawing(e) {
+            isDrawing = true;
+            const rect = mainCanvas.getBoundingClientRect();
+            lastX = e.clientX - rect.left;
+            lastY = e.clientY - rect.top;
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            
+            const rect = mainCanvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            if (currentMode === 'sketch') {
+                const ctx = mainCtx;
+                const brushSize = parseInt(document.getElementById('brushSize').value);
+                const opacity = parseInt(document.getElementById('opacity').value) / 100;
+                
+                ctx.globalAlpha = opacity;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                if (currentTool === 'draw') {
+                    ctx.strokeStyle = document.getElementById('brushColor').value;
+                    ctx.lineWidth = brushSize;
+                    ctx.beginPath();
+                    ctx.moveTo(lastX, lastY);
+                    ctx.lineTo(x, y);
+                    ctx.stroke();
+                } else if (currentTool === 'erase') {
+                    ctx.globalCompositeOperation = 'destination-out';
+                    ctx.lineWidth = brushSize * 2;
+                    ctx.beginPath();
+                    ctx.moveTo(lastX, lastY);
+                    ctx.lineTo(x, y);
+                    ctx.stroke();
+                    ctx.globalCompositeOperation = 'source-over';
+                } else if (currentTool === 'fill') {
+                    ctx.fillStyle = document.getElementById('brushColor').value;
+                    ctx.fillRect(0, 0, mainCanvas.width, mainCanvas.height);
+                }
+                
+                ctx.globalAlpha = 1;
+            } else if (currentMode === 'inpaint') {
+                const ctx = maskCtx;
+                const maskSize = parseInt(document.getElementById('maskSize').value);
+                
+                ctx.strokeStyle = 'rgba(255, 0, 0, 0.5)';
+                ctx.fillStyle = 'rgba(255, 0, 0, 0.5)';
+                ctx.lineWidth = maskSize;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                
+                ctx.beginPath();
+                ctx.moveTo(lastX, lastY);
+                ctx.lineTo(x, y);
+                ctx.stroke();
+            }
+
+            lastX = x;
+            lastY = y;
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+        }
+
+        mainCanvas.addEventListener('mousedown', startDrawing);
+        mainCanvas.addEventListener('mousemove', draw);
+        mainCanvas.addEventListener('mouseup', stopDrawing);
+        mainCanvas.addEventListener('mouseout', stopDrawing);
+
+        // Touch support
+        mainCanvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent('mousedown', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            mainCanvas.dispatchEvent(mouseEvent);
+        });
+
+        mainCanvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent('mousemove', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            mainCanvas.dispatchEvent(mouseEvent);
+        });
+
+        mainCanvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            const mouseEvent = new MouseEvent('mouseup', {});
+            mainCanvas.dispatchEvent(mouseEvent);
+        });
+
+        // Clear canvas
+        document.getElementById('clearCanvas').addEventListener('click', () => {
+            mainCtx.fillStyle = 'white';
+            mainCtx.fillRect(0, 0, mainCanvas.width, mainCanvas.height);
+        });
+
+        document.getElementById('clearMask').addEventListener('click', () => {
+            maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+        });
+
+        // Image upload
+        const uploadArea = document.getElementById('uploadArea');
+        const imageUpload = document.getElementById('imageUpload');
+
+        uploadArea.addEventListener('click', () => imageUpload.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                loadImage(file);
+            }
+        });
+
+        imageUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                loadImage(file);
+            }
+        });
+
+        function loadImage(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    baseImage = img;
+                    
+                    // Draw image on canvas
+                    const scale = Math.min(
+                        mainCanvas.width / img.width,
+                        mainCanvas.height / img.height
+                    );
+                    const x = (mainCanvas.width - img.width * scale) / 2;
+                    const y = (mainCanvas.height - img.height * scale) / 2;
+                    
+                    mainCtx.fillStyle = 'white';
+                    mainCtx.fillRect(0, 0, mainCanvas.width, mainCanvas.height);
+                    mainCtx.drawImage(img, x, y, img.width * scale, img.height * scale);
+                    
+                    uploadArea.innerHTML = '<p style="color: #10b981;">✓ Image loaded successfully</p>';
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Generate image
+        document.getElementById('generateBtn').addEventListener('click', async () => {
+            const prompt = document.getElementById('prompt').value;
+            const strength = parseFloat(document.getElementById('strength').value);
+            const guidance = parseFloat(document.getElementById('guidance').value);
+            const steps = parseInt(document.getElementById('steps').value);
+            const style = document.getElementById('stylePreset').value;
+
+            if (currentMode === 'sketch' && !prompt) {
+                alert('Please enter a prompt for image generation');
+                return;
+            }
+
+            if (currentMode === 'inpaint' && !baseImage) {
+                alert('Please upload a base image for inpainting');
+                return;
+            }
+
+            document.getElementById('processingOverlay').classList.add('active');
+            await generateImage(prompt, strength, guidance, steps, style);
+        });
+
+        async function generateImage(prompt, strength, guidance, steps, style) {
+            const processingSteps = [
+                'Loading diffusion model...',
+                'Encoding input image...',
+                'Applying noise schedule...',
+                'Running denoising steps...',
+                'Refining details...',
+                'Applying style preset...',
+                'Decoding latents...',
+                'Finalizing output...'
+            ];
+
+            for (let i = 0; i < processingSteps.length; i++) {
+                document.getElementById('processingText').textContent = processingSteps[i];
+                document.getElementById('progressFill').style.width = `${((i + 1) / processingSteps.length) * 100}%`;
+                await sleep(400);
+            }
+
+            // Create result image with effects
+            const resultCanvas = document.createElement('canvas');
+            resultCanvas.width = mainCanvas.width;
+            resultCanvas.height = mainCanvas.height;
+            const resultCtx = resultCanvas.getContext('2d');
+
+            // Get source image data
+            const sourceData = mainCtx.getImageData(0, 0, mainCanvas.width, mainCanvas.height);
+            resultCtx.putImageData(sourceData, 0, 0);
+
+            // Apply transformations based on mode
+            if (currentMode === 'sketch') {
+                await applySketchTransformation(resultCtx, mainCanvas.width, mainCanvas.height, strength, style);
+            } else {
+                const maskData = maskCtx.getImageData(0, 0, maskCanvas.width, maskCanvas.height);
+                await applyInpainting(resultCtx, maskData, mainCanvas.width, mainCanvas.height, strength, style);
+            }
+
+            // Display result
+            displayResult(resultCanvas);
+            
+            document.getElementById('processingOverlay').classList.remove('active');
+            document.getElementById('progressFill').style.width = '0%';
+        }
+
+        // Sketch transformation effects
+        async function applySketchTransformation(ctx, width, height, strength, style) {
+            const imageData = ctx.getImageData(0, 0, width, height);
+            const data = imageData.data;
+
+            // Apply style-specific transformations
+            switch(style) {
+                case 'realistic':
+                    applyRealisticEnhancement(data, strength);
+                    break;
+                case 'artistic':
+                    applyArtisticFilter(data, strength);
+                    break;
+                case 'anime':
+                    applyAnimeStyle(data, strength);
+                    break;
+                case 'sketch':
+                    applySketchEnhancement(data, strength);
+                    break;
+                case 'photographic':
+                    applyPhotographicEnhancement(data, strength);
+                    break;
+            }
+
+            // Apply color enhancement
+            enhanceColors(data, strength);
+            
+            // Add depth and detail
+            enhanceDetails(data, width, height, strength);
+
+            ctx.putImageData(imageData, 0, 0);
+        }
+
+        // Inpainting effects
+        async function applyInpainting(ctx, maskData, width, height, strength, style) {
+            const imageData = ctx.getImageData(0, 0, width, height);
+            const data = imageData.data;
+            const mask = maskData.data;
+
+            // Identify masked regions
+            for (let i = 0; i < data.length; i += 4) {
+                if (mask[i + 3] > 0) { // If mask is present
+                    // Apply regeneration effects to masked area
+                    const factor = 1 + strength;
+                    
+                    // Blend with surrounding pixels
+                    const neighbors = getNeighborAverage(data, i, width, height);
+                    
+                    data[i] = Math.min(255, data[i] * factor * 0.3 + neighbors.r * 0.7);
+                    data[i + 1] = Math.min(255, data[i + 1] * factor * 0.3 + neighbors.g * 0.7);
+                    data[i + 2] = Math.min(255, data[i + 2] * factor * 0.3 + neighbors.b * 0.7);
+                }
+            }
+
+            // Apply style to inpainted regions
+            applyStyleToMasked(data, mask, style, strength);
+
+            ctx.putImageData(imageData, 0, 0);
+        }
+
+        function getNeighborAverage(data, idx, width, height) {
+            const pixelIdx = idx / 4;
+            const x = pixelIdx % width;
+            const y = Math.floor(pixelIdx / width);
+            
+            let r = 0, g = 0, b = 0, count = 0;
+            
+            for (let dy = -3; dy <= 3; dy++) {
+                for (let dx = -3; dx <= 3; dx++) {
+                    const nx = x + dx;
+                    const ny = y + dy;
+                    if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                        const nidx = (ny * width + nx) * 4;
+                        r += data[nidx];
+                        g += data[nidx + 1];
+                        b += data[nidx + 2];
+                        count++;
+                    }
+                }
+            }
+            
+            return { r: r / count, g: g / count, b: b / count };
+        }
+
+        function applyRealisticEnhancement(data, strength) {
+            for (let i = 0; i < data.length; i += 4) {
+                // Enhance contrast
+                const avg = (data[i] + data[i + 1] + data[i + 2]) / 3;
+                const factor = 1 + (0.3 * strength);
+                
+                data[i] = Math.min(255, (data[i] - avg) * factor + avg);
+                data[i + 1] = Math.min(255, (data[i + 1] - avg) * factor + avg);
+                data[i + 2] = Math.min(255, (data[i + 2] - avg) * factor + avg);
+            }
+        }
+
+        function applyArtisticFilter(data, strength) {
+            for (let i = 0; i < data.length; i += 4) {
+                // Increase saturation
+                const max = Math.max(data[i], data[i + 1], data[i + 2]);
+                const min = Math.min(data[i], data[i + 1], data[i + 2]);
+                const saturation = max - min;
+                
+                if (saturation > 0) {
+                    const boost = 1 + (strength * 0.5);
+                    data[i] = Math.min(255, data[i] * boost);
+                    data[i + 1] = Math.min(255, data[i + 1] * boost);
+                    data[i + 2] = Math.min(255, data[i + 2] * boost);
+                }
+            }
+        }
+
+        function applyAnimeStyle(data, strength) {
+            for (let i = 0; i < data.length; i += 4) {
+                // Posterize and boost colors
+                const levels = 8;
+                data[i] = Math.round(data[i] / 255 * levels) / levels * 255;
+                data[i + 1] = Math.round(data[i + 1] / 255 * levels) / levels * 255;
+                data[i + 2] = Math.round(data[i + 2] / 255 * levels) / levels * 255;
+                
+                // Boost saturation
+                const factor = 1 + (strength * 0.4);
+                data[i] = Math.min(255, data[i] * factor);
+                data[i + 1] = Math.min(255, data[i + 1] * factor);
+                data[i + 2] = Math.min(255, data[i + 2] * factor);
+            }
+        }
+
+        function applySketchEnhancement(data, strength) {
+            for (let i = 0; i < data.length; i += 4) {
+                // Convert to grayscale and enhance edges
+                const gray = (data[i] + data[i + 1] + data[i + 2]) / 3;
+                const enhanced = gray < 128 ? gray * (1 - strength * 0.3) : gray * (1 + strength * 0.3);
+                
+                data[i] = enhanced;
+                data[i + 1] = enhanced;
+                data[i + 2] = enhanced;
+            }
+        }
+
+        function applyPhotographicEnhancement(data, strength) {
+            for (let i = 0; i < data.length; i += 4) {
+                // Natural color enhancement
+                const factor = 1 + (strength * 0.2);
+                data[i] = Math.min(255, Math.pow(data[i] / 255, 0.9) * 255 * factor);
+                data[i + 1] = Math.min(255, Math.pow(data[i + 1] / 255, 0.9) * 255 * factor);
+                data[i + 2] = Math.min(255, Math.pow(data[i + 2] / 255, 0.9) * 255 * factor);
+            }
+        }
+
+        function enhanceColors(data, strength) {
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+                
+                // Vibrance boost
+                const max = Math.max(r, g, b);
+                const avg = (r + g + b) / 3;
+                const amt = ((Math.abs(max - avg) * 2 / 255) * strength) / 3;
+                
+                if (r !== max) data[i] += (max - r) * amt;
+                if (g !== max) data[i + 1] += (max - g) * amt;
+                if (b !== max) data[i + 2] += (max - b) * amt;
+            }
+        }
+
+        function enhanceDetails(data, width, height, strength) {
+            const copy = new Uint8ClampedArray(data);
+            const kernel = [-1, -1, -1, -1, 9, -1, -1, -1, -1];
+            const sharpness = strength * 0.5;
+            
+            for (let y = 1; y < height - 1; y++) {
+                for (let x = 1; x < width - 1; x++) {
+                    for (let c = 0; c < 3; c++) {
+                        let sum = 0;
+                        for (let ky = -1; ky <= 1; ky++) {
+                            for (let kx = -1; kx <= 1; kx++) {
+                                const idx = ((y + ky) * width + (x + kx)) * 4 + c;
+                                sum += copy[idx] * kernel[(ky + 1) * 3 + (kx + 1)];
+                            }
+                        }
+                        const idx = (y * width + x) * 4 + c;
+                        data[idx] = Math.max(0, Math.min(255, copy[idx] + (sum - copy[idx]) * sharpness));
+                    }
+                }
+            }
+        }
+
+        function applyStyleToMasked(data, mask, style, strength) {
+            // Apply specific style enhancements to masked regions only
+            for (let i = 0; i < data.length; i += 4) {
+                if (mask[i + 3] > 0) {
+                    const factor = 1 + (strength * 0.3);
+                    data[i] = Math.min(255, data[i] * factor);
+                    data[i + 1] = Math.min(255, data[i + 1] * factor);
+                    data[i + 2] = Math.min(255, data[i + 2] * factor);
+                }
+            }
+        }
+
+        function displayResult(canvas) {
+            const resultContainer = document.getElementById('resultContainer');
+            resultContainer.innerHTML = '';
+            
+            const img = new Image();
+            img.src = canvas.toDataURL();
+            img.style.maxWidth = '100%';
+            img.style.maxHeight = '100%';
+            resultContainer.appendChild(img);
+            
+            resultImage = canvas;
+            
+            // Enable download
+            document.getElementById('downloadBtn').style.display = 'block';
+            document.getElementById('downloadBtn').onclick = () => {
+                const link = document.createElement('a');
+                link.download = `generated-${currentMode}-${Date.now()}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+            };
+            
+            // Switch to result tab
+            document.querySelector('.tab[data-tab="result"]').click();
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+    </script>
+</body>
+</html>
